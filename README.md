@@ -12,6 +12,7 @@ Then, in Safari, tap **Share → Add to Home Screen** so it opens full screen li
 - **Session mode.** A clock shows how much of your planned time you've used and what's next. Tap a circle after each set to start a rest timer. Timed items count down and beep when they're done.
 - **Cardio details.** Type in incline, speed, level, meters and calories from the machine or your Apple Watch. Rowing shows your pace per 500 m, and Progress keeps a cardio log with calories.
 - **Remembers your weights.** Each machine starts at the weight you used last time. After you finish every set at the same weight two visits in a row, it suggests going up, or more reps once you reach the machine's max.
+- **Custom walk.** After any walk, type in the miles and minutes from your Apple Watch. History shows your pace per mile.
 - **Dead hang counter.** Set the seconds, tap after each hang, add one more on good days.
 - **My pace (optional).** Turn it on to see how long each part of your visit takes, a timeline for each session, and your averages.
 - **Apple Watch reminders.** Each item shows which Watch workout to start (Indoor Walk, Traditional Strength, Core Training, Elliptical). The finish screen lists which ones to check were saved.

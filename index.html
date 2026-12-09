@@ -216,6 +216,7 @@ const tclock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digi
 function nextItem(){return active().find(it=>!st(it.id).complete)}
 function lastEntry(id){const c=clubs();for(let i=c.length-1;i>=0;i--){const x=c[i].items.find(y=>y.id===id);if(x&&x.complete&&!x.skipped)return x}return null}
 function metStr(m,fields){return(fields||Object.keys(MET)).filter(k=>m&&m[k]).map(k=>k==='incline'?m[k]+'% incline':k==='mph'?m[k]+' mph':k==='level'?'level '+m[k]:k==='meters'?(+m[k]).toLocaleString()+' m':m[k]+' cal').join(' · ')}
+function walkPace(mi,mins){const s=Math.round(mins*60/mi);return Math.floor(s/60)+':'+pad(s%60)}
 function pace500(meters,mins){if(!(meters>0&&mins>0))return'';const s=Math.round(mins*60/(meters/500));return Math.floor(s/60)+':'+pad(s%60)+' /500m'}
 function suggestion(it){
   const hist=clubs().map(s=>s.items.find(x=>x.id===it.id)).filter(Boolean).slice(-2);
@@ -273,7 +274,9 @@ function vWalk(){
   const t=today(),done=S.sessions.filter(s=>s.type==='walk'&&s.date===t);
   let o=`<div class="card"><h2>🚶 Walks</h2><p class="muted" style="margin:0 0 8px;font-size:14.5px">Start an <span class="watch">⌚ Outdoor Walk</span> on your watch, then tap when you're back.</p>`;
   for(const w of S.walks){o+=`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><div class="ico">${w.icon||'🚶'}</div><div style="flex:1">${esc(w.name)}<small class="muted" style="display:block">${w.miles?w.miles+' mi · ':''}${w.mins} min</small></div><button class="btn org sm" data-act="logwalk" data-id="${w.id}">I did it ✓</button></div>`}
-  if(done.length)o+=`<p class="sugg" style="background:rgba(45,212,191,.12);color:var(--teal);margin:12px 0 0">✓ Logged today: ${done.map(d=>esc(d.name)).join(', ')}</p>`;
+  o+=`<div style="padding:12px 0 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:12px"><div class="ico">⌚</div><div style="flex:1">Custom walk<small class="muted" style="display:block">Type in the miles and time from your Apple Watch</small></div></div>
+  <div class="addrow" style="margin-top:10px"><input id="cwMi" type="number" inputmode="decimal" step="any" placeholder="Miles"><input id="cwMin" type="number" inputmode="decimal" step="any" placeholder="Minutes"><button class="btn org" data-act="logcustom">Log ✓</button></div></div>`;
+  if(done.length)o+=`<p class="sugg" style="background:rgba(45,212,191,.12);color:var(--teal);margin:12px 0 0">✓ Logged today: ${done.map(d=>esc(d.name)+(d.custom?` (${d.miles?d.miles+' mi, ':''}${d.mins} min)`:'')).join(', ')}</p>`;
   return o+'</div>';
 }
 function vSessionBar(){const n=nextItem(),all=active(),dn=all.filter(it=>st(it.id).complete).length;
@@ -376,7 +379,7 @@ function vPace(){
 function histRow(s){let t,sub;
   if(s.type==='club'){const c=s.items.filter(i=>i.complete&&!i.skipped).length,reps=s.items.reduce((a,i)=>a+(i.kind==='strength'?i.done*i.reps:0),0),cal=sessCal(s);
     t='Club session';sub=`${hm(s.end-s.start)} · ${c}/${s.items.length} done · ${reps} reps${cal?' · '+cal+' cal':''}${s.knee?' · knee '+['','😣','😐','🙂','😀'][s.knee]:''}${s.note?' · '+esc(s.note):''}`}
-  else{t=esc(s.name);sub=`${s.mins} min${s.miles?' · '+s.miles+' mi':''}`}
+  else{t=esc(s.name);sub=`${s.mins} min${s.miles?' · '+s.miles+' mi':''}${s.miles>0&&s.mins>0?' · '+walkPace(s.miles,s.mins)+' /mi':''}`}
   const tap=S.profile.showTimes&&s.type==='club';
   let o=`<div class="hist"><div class="ico">${s.type==='club'?'🏋️':'🚶'}</div><div class="nm" ${tap?`data-act="hist" data-id="${s.id}" style="cursor:pointer"`:''}>${t}${tap?' <span class="muted">'+(histOpen===s.id?'▾':'▸')+'</span>':''}<small>${fmtD(s.date)} · ${sub}</small></div><button class="xbtn" data-act="delS" data-id="${s.id}">✕</button></div>`;
   if(tap&&histOpen===s.id){const g=gaps(s);
@@ -527,6 +530,9 @@ document.addEventListener('click',e=>{
       S.sessions.push({id:uid(),type:'club',date:dstr(new Date(A.start)),start:A.start,end,items,knee:feel,note});
       S.active=null;rest=null;save();keepAwake(false);closeModal();scrollTo(0,0);render();toast('Session saved ✓');break}
     case'cancel':if(confirm('Cancel this session? Nothing will be saved.')){S.active=null;rest=null;save();keepAwake(false);render()}break;
+    case'logcustom':{const mi=parseFloat($('#cwMi').value)||0,mn=parseFloat($('#cwMin').value)||0;
+      if(!(mn>0)||mn>600||mi<0||mi>50)return toast('Enter the minutes (and miles) from your watch');
+      S.sessions.push({id:uid(),type:'walk',date:today(),start:now,name:'Custom walk',custom:true,mins:Math.round(mn*10)/10,miles:Math.round(mi*100)/100});save();render();toast(`Walk logged ✓ ${mi?mi+' mi · ':''}${mn} min`);break}
     case'logwalk':{const w=S.walks.find(x=>x.id===id);S.sessions.push({id:uid(),type:'walk',date:today(),start:now,name:w.name,mins:w.mins,miles:w.miles});save();render();toast(w.name+' logged ✓');break}
     case'addW':{const v=parseFloat($('#wIn').value);if(!(v>50&&v<700))return toast('Enter a weight in lb');S.weights=S.weights.filter(x=>x.date!==today());S.weights.push({date:today(),lbs:v});save();render();toast('Weight saved ✓');break}
     case'addF':{const v=parseInt($('#fIn').value);if(!(v>=0&&v<=170))return toast('Enter degrees (0–170)');S.flex=S.flex.filter(x=>x.date!==today());S.flex.push({date:today(),deg:v});save();render();toast('Knee bend saved ✓');break}
