@@ -119,6 +119,14 @@ svg text{font-family:inherit}
 .help h3{margin:16px 0 6px;font-size:16px;color:var(--teal)}
 .help li{margin:4px 0;font-size:15px}.help ul{padding-left:20px;margin:0}
 .tipcard{display:flex;gap:12px;align-items:flex-start}.tipcard .ico{background:rgba(96,165,250,.15)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-top:14px}
+.mgrid label{display:block;font-size:12px;color:var(--mu);margin:0 0 3px 2px}
+.mgrid input{text-align:center;font-size:21px;font-weight:700;padding:8px}
+.mgrid input::placeholder{color:#4b5768;font-weight:600}
+.last{font-size:13.5px;color:var(--mu);margin:8px 0 0;text-align:center}
+.tl{background:var(--card2);border-radius:12px;padding:8px 12px;margin:0 0 8px}
+.tl div{display:grid;grid-template-columns:72px 1fr auto;gap:8px;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)}
+.tl div:last-of-type{border:0}.tl div span:first-child{color:var(--mu)}.tl div span:last-child{color:var(--teal)}
 .toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--teal);color:#04201c;font-weight:800;padding:10px 18px;border-radius:999px;z-index:40}
 </style>
 </head>
@@ -150,65 +158,94 @@ const hm=ms=>{const m=Math.round(ms/60000);return m>=60?Math.floor(m/60)+'h '+pa
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 
-function defaults(){return{
-  profile:{setup:false,name:'',club:'',startWeight:0,goalWeight:0,knee:false,flexStart:0,flexGoal:140,surgery:'',targetMin:120,restSec:90,step:5,everyDays:2},
+const MET={incline:['Incline','%'],mph:['Speed','mph'],level:['Level',''],meters:['Distance','m'],cal:['Calories','cal']};
+const ROWER={id:'row',name:'Rowing Machine',kind:'timed',mins:15,fields:['meters','cal'],icon:'🚣',watch:'Rowing',tip:'Push with your legs first, then lean back and pull. A smooth, steady stroke beats a fast, choppy one.',on:true};
+function defaults(){return{ver:2,
+  profile:{setup:false,name:'',club:'',startWeight:0,goalWeight:0,knee:false,flexStart:0,flexGoal:140,surgery:'',targetMin:120,restSec:90,step:5,gps:false,clubLat:null,clubLng:null,clubRadius:250,showTimes:false},
   routine:[
-    {id:'tread',name:'Treadmill',kind:'timed',mins:15,icon:'🚶',watch:'Indoor Walk',tip:'Warm-up. Easy pace with a small incline (1–3%). Let the knee loosen up before the machines.',on:true},
-    {id:'press',name:'Leg Press',kind:'strength',sets:3,reps:20,weight:0,icon:'🦵',watch:'Traditional Strength',tip:'Moderate weight. Lower slowly, push through your heels, never snap the knees straight.',on:true},
-    {id:'ext',name:'Leg Extension',kind:'strength',sets:3,reps:20,weight:0,icon:'🦿',watch:'Traditional Strength',tip:'Lift in 1 second, lower in 3 seconds. Quads drive the new knee.',on:true},
-    {id:'curl',name:'Leg Curl',kind:'strength',sets:3,reps:20,weight:0,icon:'🔁',watch:'Traditional Strength',tip:'Pull all the way back and squeeze. Good for knee bend, too.',on:true},
-    {id:'abs',name:'Abdominal Crunch',kind:'strength',sets:3,reps:20,weight:0,icon:'💪',watch:'Core Training',tip:'Curl down with your abs, not your arms. Breathe out on the crunch.',on:true},
+    {id:'tread',name:'Treadmill',kind:'timed',mins:15,fields:['incline','mph','cal'],icon:'🚶',watch:'Indoor Walk',tip:'Warm-up. Easy pace with a small incline (1–3%). Let the knee loosen up before the machines.',on:true},
+    {id:'press',name:'Leg Press',kind:'strength',sets:3,reps:20,weight:0,max:0,icon:'🦵',watch:'Traditional Strength',tip:'Moderate weight. Lower slowly, push through your heels, never snap the knees straight.',on:true},
+    {id:'ext',name:'Leg Extension',kind:'strength',sets:3,reps:20,weight:0,max:0,icon:'🦿',watch:'Traditional Strength',tip:'Lift in 1 second, lower in 3 seconds. Quads drive the new knee.',on:true},
+    {id:'curl',name:'Leg Curl',kind:'strength',sets:3,reps:20,weight:0,max:0,icon:'🔁',watch:'Traditional Strength',tip:'Pull all the way back and squeeze. Good for knee bend, too.',on:true},
+    {id:'abs',name:'Abdominal Crunch',kind:'strength',sets:3,reps:20,weight:0,max:0,icon:'💪',watch:'Core Training',tip:'Curl down with your abs, not your arms. Breathe out on the crunch.',on:true},
     {id:'hang',name:'Dead Hang',kind:'hang',sets:1,secs:45,icon:'🙌',watch:'Traditional Strength',tip:'Relax your shoulders and let the spine stretch. Step down gently, no dropping.',on:true},
-    {id:'ellip',name:'Elliptical',kind:'timed',mins:15,icon:'⛷️',watch:'Elliptical',tip:'Steady, low-impact cardio. Aim for "can talk, but not sing".',on:true},
-    {id:'stretch',name:'Stretching',kind:'timed',mins:10,icon:'🧘',watch:'Cooldown',tip:'Do the stretches your physical therapist or trainer gave you. Slow and steady, no bouncing.',on:true},
-    {id:'norma',name:'Normatec Legs',kind:'timed',mins:30,icon:'🫧',watch:'',tip:'Recovery time. Good moment to drink a full bottle of water.',on:true},
-    {id:'steam',name:'Steam Room',kind:'timed',mins:15,icon:'♨️',watch:'',tip:'Hydrate before and after. Leave early if you feel light-headed.',on:true}
+    {id:'ellip',name:'Elliptical',kind:'timed',mins:15,fields:['level','cal'],icon:'⛷️',watch:'Elliptical',tip:'Steady, low-impact cardio. Aim for "can talk, but not sing".',on:true},
+    {...ROWER},
+    {id:'stretch',name:'Stretching',kind:'timed',mins:10,fields:[],icon:'🧘',watch:'Cooldown',tip:'Do the stretches your physical therapist or trainer gave you. Slow and steady, no bouncing.',on:true},
+    {id:'norma',name:'Normatec Legs',kind:'check',mins:30,icon:'🫧',watch:'',tip:'The boots time themselves. Tick it off when you are done. Good moment to drink a full bottle of water.',on:true}
   ],
   walks:[{id:'short',name:'Short walk',miles:1,mins:20,icon:'🚶'},{id:'long',name:'Long walk',miles:2.5,mins:45,icon:'🥾'}],
   sessions:[],weights:[],flex:[],active:null
 }}
-function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.profile){const d=defaults();r.profile={...d.profile,...r.profile};for(const k of['routine','walks','sessions','weights','flex'])if(!Array.isArray(r[k]))r[k]=d[k];return r}}catch(e){}return defaults()}
+function migrate(r){
+  if((r.ver||1)<2){
+    r.routine=r.routine.filter(it=>it.id!=='steam');
+    for(const it of r.routine){
+      if(it.id==='norma'&&it.kind==='timed'){it.kind='check';it.tip='The boots time themselves. Tick it off when you are done. Good moment to drink a full bottle of water.'}
+      if(it.id==='tread')it.fields??=['incline','mph','cal'];
+      if(it.id==='ellip')it.fields??=['level','cal'];
+      if(it.id==='abs')it.max??=170;
+      if(it.kind==='strength')it.max??=0;
+      if(it.kind==='timed')it.fields??=[];
+    }
+    if(!r.routine.some(it=>it.id==='row')){const i=r.routine.findIndex(it=>it.id==='ellip');r.routine.splice(i<0?r.routine.length:i+1,0,{...ROWER,fields:[...ROWER.fields]})}
+    if(r.active)for(const k in r.active.items){const a=r.active.items[k];a.m??={};a.extra??=0}
+    r.ver=2;
+  }
+  return r;
+}
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.profile){const d=defaults();r.profile={...d.profile,...r.profile};for(const k of['routine','walks','sessions','weights','flex'])if(!Array.isArray(r[k]))r[k]=d[k];return migrate(r)}}catch(e){}return defaults()}
 let S=load();
 let saveWarned=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;setTimeout(()=>toast('⚠ This browser is not saving data'),50)}}};
-let tab='today',openId=null,dayMode=null,rest=null,hang=null,feel=0,wakeLock=null;
+save();
+let tab='today',openId=null,rest=null,feel=0,wakeLock=null,here=null,histOpen=null;
 
 /* ---------- helpers ---------- */
 const R=id=>S.routine.find(r=>r.id===id);
 const active=()=>S.routine.filter(r=>r.on);
-function st(id){const it=R(id);S.active.items[id]??={w:it?.weight||0,done:0,acc:0,run:null,complete:false,skipped:false};return S.active.items[id]}
-function est(it){const P=S.profile;if(it.kind==='timed')return it.mins;if(it.kind==='hang')return Math.ceil(it.sets*(it.secs+P.restSec)/60);return Math.round(it.sets*(it.reps*4+P.restSec)/60)}
+function st(id){const it=R(id);S.active.items[id]??={w:it?.weight||0,done:0,acc:0,run:null,complete:false,skipped:false,m:{},extra:0,secs:it?.secs||45,t1:null};const a=S.active.items[id];a.m??={};a.extra??=0;a.secs??=it?.secs||45;return a}
+function est(it){const P=S.profile;if(it.kind==='timed'||it.kind==='check')return it.mins||0;if(it.kind==='hang')return Math.ceil(it.sets*((it.secs||45)+30)/60);return Math.round(it.sets*(it.reps*4+(P.restSec||60))/60)}
 const sortD=a=>[...a].sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
 const curWeight=()=>{const w=sortD(S.weights);return w.length?w[w.length-1].lbs:(S.profile.startWeight||0)};
 const hasWGoal=()=>S.profile.goalWeight>0&&curWeight()>0;
 const curFlex=()=>{const f=sortD(S.flex);return f.length?f[f.length-1].deg:S.profile.flexStart};
-const clubs=()=>S.sessions.filter(s=>s.type==='club');
-function dayInfo(){const t=today(),c=clubs(),l=c.length?c[c.length-1].date:null;
-  if(!l)return{club:true,next:t,last:null};
-  const next=addDays(l,S.profile.everyDays);
-  return{club:t>=next||l===t,doneToday:l===t,next:l===t?addDays(t,S.profile.everyDays):next,last:l}}
+const clubs=()=>S.sessions.filter(s=>s.type==='club').sort((a,b)=>(a.start||0)-(b.start||0));
+const lastClub=()=>{const c=clubs();return c.length?c[c.length-1]:null};
+const tclock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function nextItem(){return active().find(it=>!st(it.id).complete)}
+function lastEntry(id){const c=clubs();for(let i=c.length-1;i>=0;i--){const x=c[i].items.find(y=>y.id===id);if(x&&x.complete&&!x.skipped)return x}return null}
+function metStr(m,fields){return(fields||Object.keys(MET)).filter(k=>m&&m[k]).map(k=>k==='incline'?m[k]+'% incline':k==='mph'?m[k]+' mph':k==='level'?'level '+m[k]:k==='meters'?(+m[k]).toLocaleString()+' m':m[k]+' cal').join(' · ')}
+function pace500(meters,mins){if(!(meters>0&&mins>0))return'';const s=Math.round(mins*60/(meters/500));return Math.floor(s/60)+':'+pad(s%60)+' /500m'}
 function suggestion(it){
   const hist=clubs().map(s=>s.items.find(x=>x.id===it.id)).filter(Boolean).slice(-2);
   if(hist.length<2)return'';
-  if(hist.every(h=>h.done>=h.sets&&h.w>0&&h.w===hist[0].w))return`💡 You finished every set at ${hist[0].w} lb the last 2 visits. Try <b>${hist[0].w+S.profile.step} lb</b> today.`;
-  return'';
+  if(!hist.every(h=>h.done>=h.sets&&h.w>0&&h.w===hist[0].w))return'';
+  const w=hist[0].w,mx=it.max||0;
+  if(mx&&w>=mx)return`💡 You're at this machine's max (${mx} lb) and finished every set. To make it harder, try <b>${it.reps+5} reps</b>, or lower the weight slowly (3–4 seconds).`;
+  return`💡 You finished every set at ${w} lb the last 2 visits. Try <b>${mx?Math.min(mx,w+S.profile.step):w+S.profile.step} lb</b> today.`;
 }
-function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 let actx;function beep(n=1){try{actx??=new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.28;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);o.start(t);o.stop(t+.25)}}catch(e){}if(navigator.vibrate)navigator.vibrate(200)}
 async function keepAwake(on){try{if(on&&'wakeLock'in navigator&&!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>wakeLock=null)}else if(!on&&wakeLock){wakeLock.release();wakeLock=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.active)keepAwake(true)});
+
+/* ---------- location ---------- */
+function distM(a,b,c,d){const r=Math.PI/180,x=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
+function checkLocation(){const P=S.profile;if(!P.gps||P.clubLat==null||!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(p=>{const d=distM(p.coords.latitude,p.coords.longitude,P.clubLat,P.clubLng);const nh=d<=(P.clubRadius||250)?'club':'away';if(nh!==here){here=nh;if(tab==='today'&&$('#modal').hidden)render()}},()=>{},{enableHighAccuracy:false,timeout:15000,maximumAge:120000})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(S.active)keepAwake(true);checkLocation()}});
 
 /* ---------- TODAY ---------- */
 function vToday(){
-  const P=S.profile,di=dayInfo(),mode=S.active?'club':(dayMode||(di.club?'club':'walk'));
+  const P=S.profile;
   const h=new Date().getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+  const badge=here==='club'?'<span class="badge club">📍 AT THE CLUB</span>':here==='away'?'<span class="badge walk">🏠 AWAY</span>':'';
   let o='';
   if(S.active)o+=vSessionBar();
-  o+=`<section class="hero"><div><div class="muted">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><h1>${greet}${P.name?', '+esc(P.name):''}</h1><div class="muted">${esc(P.club)}</div></div><span class="badge ${mode}">${mode==='club'?'CLUB DAY':'WALK DAY'}</span></section>`;
+  o+=`<section class="hero"><div><div class="muted">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><h1>${greet}${P.name?', '+esc(P.name):''}</h1><div class="muted">${esc(P.club)}</div></div>${badge}</section>`;
   o+=vStats();
-  if(S.active)o+=vActive();else if(mode==='club')o+=vPlan(di);else o+=vWalk(di);
-  o+=vTip(mode);
+  if(S.active)o+=vActive();else if(here==='away')o+=vWalk()+vPlan();else o+=vPlan()+vWalk();
+  o+=vTip();
   return o;
 }
 function vStats(){const P=S.profile,w=curWeight(),f=curFlex(),m=today().slice(0,7);
@@ -218,25 +255,26 @@ function vStats(){const P=S.profile,w=curWeight(),f=curFlex(),m=today().slice(0,
   ${P.knee?`<div class="stat"><small>Knee bend</small><b>${f?f+'°':'—'}</b><small class="up">${!f?'add on Progress':f<P.flexGoal?(P.flexGoal-f)+'° to go':'Goal hit! 🎉'}</small></div>`
    :`<div class="stat"><small>Walks</small><b>${walks}</b><small class="up">this week</small></div>`}
   <div class="stat"><small>Club visits</small><b>${visits}</b><small class="up">this month</small></div></div>`}
-function vPlan(di){
-  const list=active(),tot=list.reduce((a,it)=>a+est(it),0);
-  let o=`<div class="card plan"><h2>Today's plan <span class="muted">· about ${hm(tot*60000)}</span></h2>`;
-  if(di.doneToday)o+=`<p class="sugg" style="background:rgba(45,212,191,.12);color:var(--teal)">✓ You already finished a club session today. Nice work!</p>`;
+function planDetail(it){return it.kind==='timed'?`${it.mins} min${it.id==='row'&&lastEntry('row')?.m?.meters?' · last '+(+lastEntry('row').m.meters).toLocaleString()+' m':''}`:it.kind==='check'?`about ${it.mins} min`:it.kind==='hang'?`${it.sets} × ${it.secs} sec`:`${it.sets} × ${it.reps} reps${it.weight?' · '+it.weight+' lb':''}`}
+function vPlan(){
+  const list=active(),tot=list.reduce((a,it)=>a+est(it),0),l=lastClub();
+  let o=`<div class="card plan"><h2>Club plan <span class="muted">· about ${hm(tot*60000)}</span></h2>`;
+  if(l&&l.date===today())o+=`<p class="sugg" style="background:rgba(45,212,191,.12);color:var(--teal)">✓ You already finished a club session today. Nice work!</p>`;
+  else o+=`<p class="muted" style="margin:-4px 0 6px;font-size:14.5px">${lastVisitText()}</p>`;
   let t=0;
-  for(const it of list){const d=it.kind==='timed'?`${it.mins} min`:it.kind==='hang'?`${it.sets} × ${it.secs} sec`:`${it.sets} × ${it.reps} reps${it.weight?' · '+it.weight+' lb':''}`;
-    o+=`<div class="pr"><div class="ico">${it.icon||'•'}</div><div class="nm">${esc(it.name)}<small>${d}${it.watch?` <span class="watch">⌚ ${esc(it.watch)}</span>`:''}</small></div><div class="tm">${clockAt(t)}</div></div>`;t+=est(it)}
-  o+=`<div style="margin-top:14px"><button class="btn" data-act="start">▶ Start Session</button></div>
-  <button class="link" data-act="mode" data-m="walk">Not going today? Switch to a walk day</button></div>`;
+  for(const it of list){
+    o+=`<div class="pr"><div class="ico">${it.icon||'•'}</div><div class="nm">${esc(it.name)}<small>${planDetail(it)}${it.watch?` <span class="watch">⌚ ${esc(it.watch)}</span>`:''}</small></div><div class="tm">${clockAt(t)}</div></div>`;t+=est(it)}
+  o+=`<div style="margin-top:14px"><button class="btn" data-act="start">▶ Start Session</button></div></div>`;
   return o;
 }
+function lastVisitText(){const l=lastClub();if(!l)return'No club visits yet. Your first one starts here.';const g=daysBetween(l.date,today());return`Last club visit: ${fmtD(l.date)} (${g===1?'yesterday':g+' days ago'}).`}
 function clockAt(mins){const d=new Date(Date.now()+mins*60000);return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
-function vWalk(di){
+function vWalk(){
   const t=today(),done=S.sessions.filter(s=>s.type==='walk'&&s.date===t);
-  let o=`<div class="card"><h2>Walk day 🌤️</h2><p class="muted" style="margin:0 0 12px">Rest from the machines, but keep moving. Next club day: <b style="color:var(--tx)">${di.next===t?'today':fmtD(di.next)}</b>. Start an <span class="watch">⌚ Outdoor Walk</span> on your watch.</p>`;
-  for(const w of S.walks){o+=`<div class="pr" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><div class="ico">${w.icon||'🚶'}</div><div class="nm" style="flex:1">${esc(w.name)}<small class="muted" style="display:block">${w.miles?w.miles+' mi · ':''}${w.mins} min</small></div><button class="btn org sm" data-act="logwalk" data-id="${w.id}">I did it ✓</button></div>`}
+  let o=`<div class="card"><h2>🚶 Walks</h2><p class="muted" style="margin:0 0 8px;font-size:14.5px">Start an <span class="watch">⌚ Outdoor Walk</span> on your watch, then tap when you're back.</p>`;
+  for(const w of S.walks){o+=`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><div class="ico">${w.icon||'🚶'}</div><div style="flex:1">${esc(w.name)}<small class="muted" style="display:block">${w.miles?w.miles+' mi · ':''}${w.mins} min</small></div><button class="btn org sm" data-act="logwalk" data-id="${w.id}">I did it ✓</button></div>`}
   if(done.length)o+=`<p class="sugg" style="background:rgba(45,212,191,.12);color:var(--teal);margin:12px 0 0">✓ Logged today: ${done.map(d=>esc(d.name)).join(', ')}</p>`;
-  o+=`<button class="link" data-act="mode" data-m="club">Going to the club anyway? Show the club plan</button></div>`;
-  return o;
+  return o+'</div>';
 }
 function vSessionBar(){const n=nextItem(),all=active(),dn=all.filter(it=>st(it.id).complete).length;
   return`<div class="sbar"><div class="r"><div class="grow"><div class="big" data-clock="elapsed">0:00</div><div class="muted">${dn}/${all.length} done · of ${S.profile.targetMin} min · Next: <b style="color:var(--tx)">${n?esc(n.name):'All done! 🎉'}</b></div></div><button class="btn sm" data-act="finish">Finish</button></div><div class="pbar"><i data-clock="pbar"></i></div></div>`}
@@ -246,41 +284,52 @@ function vActive(){
   o+=`<button class="btn" data-act="finish" style="margin:4px 0 8px">🏁 Finish & Save Session</button><button class="link" data-act="cancel" style="color:var(--red)">Cancel this session</button>`;
   return o;
 }
+function prevDone(id){const A=S.active;let p=A.start;for(const it of active()){const a=A.items[it.id];if(a&&a.t1&&a.t1<A.items[id].t1&&a.t1>p)p=a.t1}return p}
 function itemCard(it,n){
-  const a=st(it.id),open=openId===it.id;
-  const det=it.kind==='timed'?`${it.mins} min`:it.kind==='hang'?`${it.sets} × ${it.secs} sec`:`${it.sets} × ${it.reps}${a.w?' · '+a.w+' lb':''}`;
-  const chk=a.complete?(a.skipped?'skip':'✓'):(it.kind==='timed'?(a.run?'⏱':''):`${a.done}/${it.sets}`);
+  const a=st(it.id),open=openId===it.id,tot=it.sets+(a.extra||0);
+  let det=it.kind==='timed'?`${it.mins} min`:it.kind==='check'?'tick off when done':it.kind==='hang'?`${tot} × ${a.secs} sec`:`${it.sets} × ${it.reps}${a.w?' · '+a.w+' lb':''}`;
+  if(S.profile.showTimes&&a.t1&&!a.skipped)det+=` · ✓ ${tclock(a.t1)} (${Math.max(1,Math.round((a.t1-prevDone(it.id))/60000))} min)`;
+  const chk=a.complete?(a.skipped?'skip':'✓'):(it.kind==='timed'?(a.run?'⏱':''):it.kind==='check'?'':it.kind==='hang'?`${a.done}/${tot}`:`${a.done}/${it.sets}`);
   let o=`<div class="card item ${a.complete?(a.skipped?'skip':'done'):''} ${n&&n.id===it.id&&!open?'cur':''}"><button class="ih" data-act="open" data-id="${it.id}"><span class="ico">${it.icon||'•'}</span><span class="it"><b>${esc(it.name)}</b><small>${det}${it.watch?` · <span class="watch">⌚ ${esc(it.watch)}</span>`:''}</small></span><span class="chk">${chk}</span></button>`;
   if(open){o+='<div class="ib">';
     if(it.kind==='strength'){const sg=suggestion(it);
       o+=(sg?`<div class="sugg">${sg}</div>`:'')+`<div class="wrow"><button class="rnd" data-act="wdn" data-id="${it.id}">−</button><div class="wbox"><input class="wt" data-id="${it.id}" inputmode="decimal" value="${a.w||''}" placeholder="0"><span>lb</span></div><button class="rnd" data-act="wup" data-id="${it.id}">+</button></div>`;
+      if(it.max)o+=`<p class="last" style="margin:-6px 0 12px">Machine max: ${it.max} lb</p>`;
       o+=`<div class="bubs">${Array.from({length:it.sets},(_,i)=>`<button class="bub ${i<a.done?'on':''}" data-act="set" data-id="${it.id}" data-i="${i}">${it.reps}<small>set ${i+1}</small></button>`).join('')}</div>`;
-      o+=`<p class="tip" style="text-align:center">Tap a circle when you finish that set. A rest timer starts automatically.</p>`;
+      o+=`<p class="tip" style="text-align:center">Tap a circle when you finish that set.${S.profile.restSec?' A rest timer starts automatically.':''}</p>`;
     }else if(it.kind==='hang'){
-      o+=`<div class="tbig" data-clock="hang">${hang&&hang.id===it.id?'':it.secs+'s'}</div>`;
-      o+=`<div class="bubs">${Array.from({length:it.sets},(_,i)=>`<button class="bub ${i<a.done?'on':''}" data-act="set" data-id="${it.id}" data-i="${i}">${it.secs}s<small>hang ${i+1}</small></button>`).join('')}</div>`;
-      if(!a.complete)o+=`<div class="row2"><button class="btn" data-act="hang" data-id="${it.id}">${hang&&hang.id===it.id?'■ Stop':'▶ Start '+it.secs+'s hang'}</button></div>`;
+      o+=`<div class="wrow"><button class="rnd" data-act="sdn" data-id="${it.id}">−</button><div class="wbox"><input class="hs" data-id="${it.id}" inputmode="numeric" value="${a.secs}"><span>sec</span></div><button class="rnd" data-act="sup" data-id="${it.id}">+</button></div>`;
+      o+=`<div class="bubs">${Array.from({length:tot},(_,i)=>`<button class="bub ${i<a.done?'on':''}" data-act="set" data-id="${it.id}" data-i="${i}">✓<small>hang ${i+1}</small></button>`).join('')}</div>`;
+      o+=`<p class="tip" style="text-align:center">Tap a circle after each hang.</p><div class="row2"><button class="btn ghost" data-act="hmore" data-id="${it.id}">＋ One more hang</button></div>`;
+    }else if(it.kind==='check'){
+      o+=`<div class="row2"><button class="btn ${a.complete?'ghost':''}" data-act="tdone" data-id="${it.id}">${a.complete?'↺ Undo':'✓ Done'}</button></div>`;
     }else{
       o+=`<div class="tbig" data-clock="t-${it.id}">${it.mins}:00</div><div class="row2">`;
       if(!a.complete)o+=a.run?`<button class="btn org" data-act="tpause" data-id="${it.id}">❚❚ Pause</button>`:`<button class="btn" data-act="tstart" data-id="${it.id}">▶ ${a.acc?'Resume':'Start'}</button>`;
       o+=`<button class="btn ghost" data-act="tdone" data-id="${it.id}">${a.complete?'Undo':'✓ Done'}</button></div>`;
+      if(it.fields?.length){const le=lastEntry(it.id);
+        o+=`<div class="mgrid">${it.fields.map(k=>`<div><label>${MET[k][0]}${MET[k][1]?' ('+MET[k][1]+')':''}</label><input class="mi" data-id="${it.id}" data-k="${k}" type="number" inputmode="decimal" step="any" value="${a.m[k]??''}" placeholder="${le?.m?.[k]??''}"></div>`).join('')}</div>`;
+        const pc=it.fields.includes('meters')?pace500(+a.m.meters,a.acc?a.acc/60000:it.mins):'';
+        o+=`<p class="last">${pc?'Pace '+pc+' · ':''}${le&&metStr(le.m,it.fields)?'Last time: '+metStr(le.m,it.fields):'Fill these in from the machine or your Apple Watch.'}</p>`;
+      }
     }
     o+=`<p class="tip">${esc(it.tip)}</p>`;
-    if(it.kind!=='timed')o+=`<div class="row2"><button class="btn ghost sm" data-act="skip" data-id="${it.id}">${a.complete?'↺ Undo':'Skip today'}</button></div>`;
+    if(it.kind==='strength'||it.kind==='hang')o+=`<div class="row2"><button class="btn ghost sm" data-act="skip" data-id="${it.id}">${a.complete?'↺ Undo':'Skip today'}</button></div>`;
     else if(!a.complete)o+=`<div class="row2"><button class="btn ghost sm" data-act="skip" data-id="${it.id}">Skip today</button></div>`;
     o+='</div>'}
   return o+'</div>';
 }
-function vTip(mode){
-  const P=S.profile,f=curFlex(),wk=P.surgery?Math.floor(daysBetween(P.surgery,today())/7):0,sw=S.walks[0];
+function vTip(){
+  const P=S.profile,f=curFlex(),wk=P.surgery?Math.floor(daysBetween(P.surgery,today())/7):0,sw=S.walks[0],rw=lastEntry('row');
   const tips=[
-    ['💧','Drink water between machines. Steam and recovery boots on the same day mean you lose more fluid than you think.'],
-    ['⏱️',`Keep rests to about ${P.restSec} seconds between sets. It keeps the session on schedule and your heart rate up.`],
+    ['💧','Drink water between machines. Recovery boots and a long session mean you lose more fluid than you think.'],
     ['⚖️','Weigh in on the same scale, same time of day (morning, before breakfast) for honest numbers.'],
+    ['🔥','Type in the calories from your Apple Watch or the machine. Over time you\'ll see how hard each workout really was.'],
     ['🛑','Sharp or new joint pain means stop that exercise and check with your doctor or physical therapist. Normal effort burn is fine.']];
   if(hasWGoal()&&curWeight()>P.goalWeight)tips.push(['🎯',`At about 1 lb a week, you'd reach ${P.goalWeight} lb around ${goalDate()}. Slow and steady sticks.`]);
   if(P.knee&&f)tips.push(['🦵',`${P.surgery?wk+' weeks since your knee surgery. ':''}You're at ${f}° — ${Math.max(0,P.flexGoal-f)}° to go. Consistency with the stretches is what moves that number.`]);
-  if(sw&&sw.miles&&sw.mins)tips.push(['🚶',`On walk days, try your ${esc(sw.name.toLowerCase())} a minute faster: ${sw.miles} mi in ${sw.mins-1} minutes is a nice next target.`]);
+  if(sw&&sw.miles&&sw.mins>2)tips.push(['🚶',`Try your ${esc(sw.name.toLowerCase())} a minute faster: ${sw.miles} mi in ${sw.mins-1} minutes is a nice next target.`]);
+  if(rw?.m?.meters)tips.push(['🚣',`Last row: ${(+rw.m.meters).toLocaleString()} m. Next time, try ${(+rw.m.meters+100).toLocaleString()} m in the same time.`]);
   const t=tips[(parseD(today()).getTime()/864e5|0)%tips.length];
   return`<div class="card tipcard"><div class="ico">${t[0]}</div><div><b>Coach tip</b><div class="muted" style="font-size:15px">${t[1]}</div></div></div>`;
 }
@@ -300,16 +349,39 @@ function vProgress(){
   ${F.length>1?lineChart(F.map(x=>({d:x.date,v:x.deg})),P.flexGoal,'°','#60a5fa'):''}
   <div class="addrow"><input id="fIn" type="number" inputmode="numeric" placeholder="Measured bend (degrees)"><button class="btn" data-act="addF">Add</button></div>
   <div class="chips">${F.slice(-5).reverse().map(x=>`<span class="chip">${fmtD(x.date)} · ${x.deg}°<button data-act="delF" data-d="${x.date}">✕</button></span>`).join('')}</div></div>`;
-  o+=`<div class="card"><h2>📅 Last 5 weeks</h2>${calendar()}<div class="legend"><span><i style="background:var(--teal)"></i>Club</span><span><i style="background:var(--org)"></i>Walk</span></div><p class="muted" style="margin:10px 0 0">${scheduleNote()}</p></div>`;
+  o+=vCardio();
+  if(P.showTimes)o+=vPace();
+  o+=`<div class="card"><h2>📅 Last 5 weeks</h2>${calendar()}<div class="legend"><span><i style="background:var(--teal)"></i>Club</span><span><i style="background:var(--org)"></i>Walk</span></div><p class="muted" style="margin:10px 0 0">${lastVisitText()}</p></div>`;
   const H=[...S.sessions].sort((a,b)=>(b.start||0)-(a.start||0)||(b.date>a.date?1:-1)).slice(0,20);
-  o+=`<div class="card"><h2>📝 History</h2>${H.length?H.map(histRow).join(''):'<p class="muted">No workouts yet. Your first session will show up here.</p>'}</div>`;
+  o+=`<div class="card"><h2>📝 History</h2>${P.showTimes&&H.some(s=>s.type==='club')?'<p class="muted" style="margin:-4px 0 6px;font-size:14px">Tap a club session to see its timeline.</p>':''}${H.length?H.map(histRow).join(''):'<p class="muted">No workouts yet. Your first session will show up here.</p>'}</div>`;
   return o;
 }
+function vCardio(){
+  const rows=[];for(const s of clubs().reverse())for(const i of s.items)if(i.kind==='timed'&&i.complete&&!i.skipped&&i.m&&metStr(i.m))rows.push([s.date,i]);
+  if(!rows.length)return'';
+  const wk0=addDays(today(),-6),cal=clubs().filter(s=>s.date>=wk0).reduce((a,s)=>a+sessCal(s),0);
+  return`<div class="card"><h2>🔥 Cardio ${cal?`<span class="muted">· ${cal.toLocaleString()} cal in the last 7 days</span>`:''}</h2>${rows.slice(0,8).map(([d,i])=>`<div class="hist"><div class="ico">${R(i.id)?.icon||'🏃'}</div><div class="nm">${esc(i.name)}<small>${fmtD(d)} · ${i.actualMin||i.mins} min · ${metStr(i.m)}${i.m.meters?' · '+pace500(+i.m.meters,i.actualMin||i.mins):''}</small></div></div>`).join('')}</div>`}
+const sessCal=s=>s.items.reduce((a,i)=>a+(+(i.m?.cal)||0),0);
+function gaps(s){const done=s.items.filter(i=>i.t1&&!i.skipped).sort((a,b)=>a.t1-b.t1);let p=s.start;return done.map(i=>{const g=i.t1-p;p=i.t1;return[i,g]})}
+function vPace(){
+  const c=clubs().slice(-5).filter(s=>s.items.some(i=>i.t1));if(!c.length)return`<div class="card"><h2>⏱ My pace</h2><p class="muted" style="margin:0">Finish a session and your timing shows up here.</p></div>`;
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const per={};for(const s of c)for(const[i,g]of gaps(s))(per[i.id]??=[]).push(g);
+  const len=avg(c.map(s=>s.end-s.start)),st0=avg(c.map(s=>{const d=new Date(s.start);return d.getHours()*60+d.getMinutes()}));
+  const sd=new Date();sd.setHours(0,Math.round(st0),0,0);
+  return`<div class="card"><h2>⏱ My pace <span class="muted">· last ${c.length} visit${c.length>1?'s':''}</span></h2>
+  <div class="sumg" style="margin-top:0"><div><b>${hm(len)}</b><small>average visit</small></div><div><b>${tclock(sd)}</b><small>usual start</small></div></div>
+  ${active().filter(it=>per[it.id]).map(it=>`<div class="kv" style="padding:6px 0;border-top:1px solid var(--line)"><span>${it.icon||''} ${esc(it.name)}</span><span style="color:var(--tx)">${Math.round(avg(per[it.id])/60000)} min</span></div>`).join('')}
+  <p class="muted" style="font-size:13.5px;margin:8px 0 0">Time from finishing one thing to finishing the next, so chatting with friends counts too.</p></div>`}
 function histRow(s){let t,sub;
-  if(s.type==='club'){const c=s.items.filter(i=>i.complete&&!i.skipped).length,reps=s.items.reduce((a,i)=>a+(i.kind==='strength'?i.done*i.reps:0),0);
-    t='Club session';sub=`${hm(s.end-s.start)} · ${c}/${s.items.length} done · ${reps} reps${s.knee?' · knee '+['','😣','😐','🙂','😀'][s.knee]:''}${s.note?' · '+esc(s.note):''}`}
+  if(s.type==='club'){const c=s.items.filter(i=>i.complete&&!i.skipped).length,reps=s.items.reduce((a,i)=>a+(i.kind==='strength'?i.done*i.reps:0),0),cal=sessCal(s);
+    t='Club session';sub=`${hm(s.end-s.start)} · ${c}/${s.items.length} done · ${reps} reps${cal?' · '+cal+' cal':''}${s.knee?' · knee '+['','😣','😐','🙂','😀'][s.knee]:''}${s.note?' · '+esc(s.note):''}`}
   else{t=esc(s.name);sub=`${s.mins} min${s.miles?' · '+s.miles+' mi':''}`}
-  return`<div class="hist"><div class="ico">${s.type==='club'?'🏋️':'🚶'}</div><div class="nm">${t}<small>${fmtD(s.date)} · ${sub}</small></div><button class="xbtn" data-act="delS" data-id="${s.id}">✕</button></div>`}
+  const tap=S.profile.showTimes&&s.type==='club';
+  let o=`<div class="hist"><div class="ico">${s.type==='club'?'🏋️':'🚶'}</div><div class="nm" ${tap?`data-act="hist" data-id="${s.id}" style="cursor:pointer"`:''}>${t}${tap?' <span class="muted">'+(histOpen===s.id?'▾':'▸')+'</span>':''}<small>${fmtD(s.date)} · ${sub}</small></div><button class="xbtn" data-act="delS" data-id="${s.id}">✕</button></div>`;
+  if(tap&&histOpen===s.id){const g=gaps(s);
+    o+=`<div class="tl"><div><span>${tclock(s.start)}</span><span>Started</span><span></span></div>${g.map(([i,ms])=>`<div><span>${tclock(i.t1)}</span><span>${esc(i.name)}</span><span>${Math.max(1,Math.round(ms/60000))} min</span></div>`).join('')}<div><span>${tclock(s.end)}</span><span>Finished</span><span>${hm(s.end-s.start)}</span></div>${g.length?'':'<p class="muted" style="font-size:13.5px">No timing was recorded for this session.</p>'}</div>`}
+  return o}
 function lineChart(pts,goal,unit,color){
   if(!pts.length)return'';
   const Wd=330,Ht=150,L=34,Rr=10,T=12,B=22;
@@ -328,7 +400,7 @@ function lineChart(pts,goal,unit,color){
   ${pts.map(p=>`<circle cx="${X(p.d)}" cy="${Y(p.v)}" r="4" fill="${color}"/>`).join('')}</svg>`}
 function gauge(v,goal,max=150){
   const cx=150,cy=135,r=110,P=x=>{const a=Math.PI-(clamp(x,0,max)/max)*Math.PI;return[cx+r*Math.cos(a),cy-r*Math.sin(a)]};
-  const [x0,y0]=P(0),[x1,y1]=P(v),[xe,ye]=P(max),[gx,gy]=P(goal);
+  const [x0,y0]=P(0),[x1,y1]=P(v),[xe,ye]=P(max);
   const gi=[cx+(r-22)*Math.cos(Math.PI-goal/max*Math.PI),cy-(r-22)*Math.sin(Math.PI-goal/max*Math.PI)],go=[cx+(r+14)*Math.cos(Math.PI-goal/max*Math.PI),cy-(r+14)*Math.sin(Math.PI-goal/max*Math.PI)];
   return`<svg viewBox="0 0 300 160" style="width:100%;max-width:340px;display:block;margin:0 auto">
   <path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${xe} ${ye}" stroke="#1c2430" stroke-width="18" fill="none" stroke-linecap="round"/>
@@ -344,22 +416,27 @@ function calendar(){
   let o='<div class="cal">'+['S','M','T','W','T','F','S'].map(x=>`<div class="h">${x}</div>`).join('');
   for(let i=0;i<35;i++){const d=addDays(start,i);o+=`<div class="d ${map[d]||''} ${d===t?'t':''} ${d>t?'x':''}">${parseD(d).getDate()}</div>`}
   return o+'</div>'}
-function scheduleNote(){const di=dayInfo();if(!di.last)return'Your plan: club every '+S.profile.everyDays+' days, walk in between.';
-  const gap=daysBetween(di.last,today());if(di.doneToday)return'Club today ✓ — next club day '+fmtD(di.next)+'.';
-  return gap>S.profile.everyDays?`It's been ${gap} days since your last club visit — today's the day! 💪`:'Next club day: '+(di.next<=today()?'today':fmtD(di.next))+'.'}
 
 /* ---------- SETTINGS ---------- */
 function vSettings(){
-  const P=S.profile;const f=(k,l,t='number')=>`<div class="fld"><label>${l}</label><input type="${t}" data-p="${k}" value="${esc(P[k])}" ${t==='number'?'inputmode="decimal"':''}></div>`;
-  let o=`<div class="card"><h2>👤 About me</h2><div class="g2">${f('name','Name','text')}${f('club','Club','text')}${f('startWeight','Starting weight (lb)')}${f('goalWeight','Goal weight (lb)')}${f('everyDays','Club every … days')}${f('targetMin','Session length (min)')}${f('restSec','Rest between sets (sec)')}${f('step','Weight step (lb)')}</div>
-  <label style="display:flex;gap:10px;align-items:center;margin:6px 0 10px"><input type="checkbox" data-p="knee" ${P.knee?'checked':''}> Track knee recovery (bend in degrees)</label>
+  const P=S.profile;const f=(k,l,t='number')=>`<div class="fld"><label>${l}</label><input type="${t}" data-p="${k}" value="${esc(P[k]??'')}" ${t==='number'?'inputmode="decimal"':''}></div>`;
+  const cb=(k,l)=>`<label style="display:flex;gap:10px;align-items:center;margin:6px 0 10px"><input type="checkbox" data-p="${k}" ${P[k]?'checked':''}> ${l}</label>`;
+  let o=`<div class="card"><h2>👤 About me</h2><div class="g2">${f('name','Name','text')}${f('club','Club','text')}${f('startWeight','Starting weight (lb)')}${f('goalWeight','Goal weight (lb)')}${f('targetMin','Session length (min)')}${f('step','Weight step (lb)')}${f('restSec','Rest timer (sec, 0 = off)')}</div>
+  ${cb('knee','Track knee recovery (bend in degrees)')}
   ${P.knee?`<div class="g2">${f('flexStart','Starting knee bend (°)')}${f('flexGoal','Knee bend goal (°)')}${f('surgery','Surgery date','date')}</div>`:''}</div>`;
-  o+=`<div class="card"><h2>🏋️ My club routine</h2><p class="muted" style="margin:-4px 0 12px">In order. Uncheck to leave something out of today's plan.</p>`;
+  o+=`<div class="card"><h2>📍 Club location</h2><p class="muted" style="margin:-4px 0 10px;font-size:14.5px">${P.clubLat!=null?'Saved ✓. When you open the app at the club it shows <b>📍 At the club</b> and puts your club plan first. Away from the club, walks come first.':'Stand inside the club and tap the button. After that, the app knows when you are there.'}</p>
+  <button class="btn ghost" data-act="setloc">📍 I'm at the club: save this spot</button>
+  ${P.clubLat!=null?cb('gps','Detect when I am at the club'):''}
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Checks only while the app is open. Your phone will ask to allow location, and your location never leaves the phone.</p></div>`;
+  o+=`<div class="card"><h2>⏱ My pace</h2>${cb('showTimes','Show how long things take')}<p class="muted" style="font-size:13.5px;margin:0">The app always records when you finish each activity. Turn this on to see it: finish times on each activity, a timeline for each visit in History, and averages on Progress.</p></div>`;
+  o+=`<div class="card"><h2>🏋️ My club routine</h2><p class="muted" style="margin:-4px 0 12px">In order. Uncheck to leave something out of the plan.</p>`;
   S.routine.forEach((it,i)=>{
-    const num=(k,l)=>`<div><label>${l}</label><input type="number" inputmode="numeric" data-r="${i}" data-f="${k}" value="${it[k]??''}"></div>`;
+    const num=(k,l)=>`<div><label>${l}</label><input type="number" inputmode="numeric" data-r="${i}" data-f="${k}" value="${it[k]||''}" placeholder="${k==='max'?'none':''}"></div>`;
     o+=`<div class="rt"><div class="top"><input type="checkbox" data-r="${i}" data-f="on" ${it.on?'checked':''}><input type="text" data-r="${i}" data-f="icon" value="${esc(it.icon)}" style="width:52px;flex:none;text-align:center"><input type="text" data-r="${i}" data-f="name" value="${esc(it.name)}"><button class="mini" data-act="up" data-i="${i}">▲</button><button class="mini" data-act="dn" data-i="${i}">▼</button></div>
-    <div class="g3"><div><label>Type</label><select data-r="${i}" data-f="kind">${[['strength','Sets × reps'],['hang','Hold (sec)'],['timed','Timed (min)']].map(([v,l])=>`<option value="${v}" ${it.kind===v?'selected':''}>${l}</option>`).join('')}</select></div>
-    ${it.kind==='timed'?num('mins','Minutes'):num('sets','Sets')+(it.kind==='hang'?num('secs','Seconds'):num('reps','Reps'))}</div>
+    <div class="g3"><div><label>Type</label><select data-r="${i}" data-f="kind">${[['strength','Sets × reps'],['hang','Hold (count)'],['timed','Timed (min)'],['check','Just tick off']].map(([v,l])=>`<option value="${v}" ${it.kind===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    ${it.kind==='timed'||it.kind==='check'?num('mins','Minutes'):it.kind==='hang'?num('sets','Hangs')+num('secs','Seconds'):num('sets','Sets')+num('reps','Reps')}</div>
+    ${it.kind==='strength'?`<div class="g3" style="margin-top:8px">${num('max','Machine max (lb)')}</div>`:''}
+    ${it.kind==='timed'?`<div style="margin-top:8px"><label style="font-size:12px;color:var(--mu)">Record</label><div class="chips" style="margin-top:4px">${Object.keys(MET).map(k=>`<label class="chip" style="padding:5px 11px"><input type="checkbox" data-r="${i}" data-fld="${k}" ${it.fields?.includes(k)?'checked':''} style="width:18px;height:18px"> ${MET[k][0]}</label>`).join('')}</div></div>`:''}
     <div class="g2" style="margin-top:8px"><div><label style="font-size:12px;color:var(--mu)">Apple Watch workout</label><input type="text" data-r="${i}" data-f="watch" value="${esc(it.watch)}" placeholder="(none)"></div><div style="display:flex;align-items:flex-end"><button class="btn red sm" style="width:100%" data-act="delR" data-i="${i}">Delete</button></div></div>
     <div style="margin-top:8px"><label style="font-size:12px;color:var(--mu)">Coaching note</label><input type="text" data-r="${i}" data-f="tip" value="${esc(it.tip)}"></div></div>`});
   o+=`<button class="btn ghost" data-act="addR">＋ Add exercise</button></div>`;
@@ -376,13 +453,13 @@ function closeModal(){$('#modal').hidden=true}
 function finishSheet(){
   const A=S.active,el=Date.now()-A.start,all=active();
   const done=all.filter(it=>st(it.id).complete&&!st(it.id).skipped);
-  const reps=all.reduce((a,it)=>a+(it.kind==='strength'?st(it.id).done*it.reps:0),0);
   const vol=all.reduce((a,it)=>a+(it.kind==='strength'?st(it.id).done*it.reps*(st(it.id).w||0):0),0);
+  const cal=all.reduce((a,it)=>a+(+(st(it.id).m.cal)||0),0);
   const watches=[...new Set(done.map(it=>it.watch).filter(Boolean))];
   openModal(`<h2>Great work${S.profile.name?', '+esc(S.profile.name):''}! 💪</h2><div class="muted">Here's your session.</div>
-  <div class="sumg"><div><b>${hm(el)}</b><small>time at the club</small></div><div><b>${done.length}/${all.length}</b><small>activities done</small></div><div><b>${reps}</b><small>total reps</small></div><div><b>${vol.toLocaleString()}</b><small>lb lifted</small></div></div>
+  <div class="sumg"><div><b>${hm(el)}</b><small>time at the club</small></div><div><b>${done.length}/${all.length}</b><small>activities done</small></div><div><b>${cal?cal.toLocaleString():'—'}</b><small>cardio calories</small></div><div><b>${vol.toLocaleString()}</b><small>lb lifted</small></div></div>
   ${watches.length?`<div class="sugg" style="background:rgba(96,165,250,.12);color:var(--blue)">⌚ Check your Apple Watch saved: <b>${watches.join(', ')}</b></div>`:''}
-  <b>How did the knee feel today?</b><div class="feel">${['😣','😐','🙂','😀'].map((e,i)=>`<button data-act="feel" data-v="${i+1}" class="${feel===i+1?'on':''}">${e}</button>`).join('')}</div>
+  <b>How did ${S.profile.knee?'the knee':'your body'} feel today?</b><div class="feel">${['😣','😐','🙂','😀'].map((e,i)=>`<button data-act="feel" data-v="${i+1}" class="${feel===i+1?'on':''}">${e}</button>`).join('')}</div>
   <textarea id="fnote" rows="2" placeholder="Notes (optional)"></textarea>
   <div class="row2"><button class="btn ghost" data-act="close">Keep going</button><button class="btn" data-act="save">Save session</button></div>`)}
 function welcomeSheet(){const P=S.profile,v=x=>x?esc(x):'';
@@ -390,18 +467,17 @@ function welcomeSheet(){const P=S.profile,v=x=>x?esc(x):'';
   <div class="fld"><label>Your first name</label><input id="wName" type="text" value="${v(P.name)}" autocomplete="given-name"></div>
   <div class="fld"><label>Your club or gym</label><input id="wClub" type="text" value="${v(P.club)}" placeholder="e.g. My Health Club"></div>
   <div class="g2"><div class="fld"><label>Weight today (lb)</label><input id="wNow" type="number" inputmode="decimal" value="${v(curWeight())}"></div><div class="fld"><label>Goal weight (lb)</label><input id="wGoal" type="number" inputmode="decimal" value="${v(P.goalWeight)}"></div></div>
-  <div class="fld"><label>I go to the club every … days</label><input id="wEvery" type="number" inputmode="numeric" value="${P.everyDays}"></div>
   <label style="display:flex;gap:10px;align-items:center;margin:4px 0 10px"><input type="checkbox" id="wKnee" ${P.knee?'checked':''}> I'm recovering from knee surgery and want to track my knee bend</label>
   <div id="wKneeF" ${P.knee?'':'hidden'}><div class="g2"><div class="fld"><label>Knee bend now (°)</label><input id="wFlex" type="number" inputmode="numeric" value="${v(curFlex())}"></div><div class="fld"><label>Knee bend goal (°)</label><input id="wFlexG" type="number" inputmode="numeric" value="${P.flexGoal}"></div></div>
   <div class="fld"><label>Surgery date</label><input id="wSurg" type="date" value="${v(P.surgery)}"></div></div>
-  <p class="muted" style="font-size:14px">Next, open <b>My Setup</b> to match the exercises, sets, reps and walks to what you actually do.</p>
+  <p class="muted" style="font-size:14px">Next, open <b>My Setup</b> to match the exercises, sets, reps and walks to what you actually do. At the club, you can also save its location there.</p>
   <button class="btn" data-act="welcome" style="margin-top:6px">Let's go</button>`)}
-function helpSheet(){openModal(`<div class="help"><h2>How Club Coach works</h2>
-<h3>Today tab</h3><ul><li><b>Club day / Walk day</b> is worked out from your last visit (club every ${S.profile.everyDays} days). Tap the link under the plan to switch.</li><li><b>▶ Start Session</b> starts the clock. The bar at the top shows time used vs. your ${S.profile.targetMin}-minute plan and what's next.</li><li>Tap an exercise to open it. Tap again to close.</li><li><b>− / +</b> change the weight by ${S.profile.step} lb, or type it in.</li><li>Tap a <b>set circle</b> when the set is done. A ${S.profile.restSec}-second rest timer pops up. Tap the orange timer to skip rest.</li><li>Timed items (treadmill, elliptical, Normatec, steam): <b>Start / Pause / Done</b>. It beeps when time is up.</li><li><b>Dead hang</b>: press Start and it counts down ${R('hang')?.secs||45} seconds.</li><li><b>Finish</b> saves the session, asks how the knee felt and reminds you which Apple Watch workouts to check.</li></ul>
-<h3>Progress tab</h3><ul><li>Add your weight and knee bend measurement. Charts show progress to your goals.</li><li>The calendar shows club days (teal) and walk days (orange).</li><li>✕ removes an entry.</li></ul>
-<h3>My Setup tab</h3><ul><li>Change your goals, exercises, sets, reps, minutes and walks.</li><li>▲ ▼ reorder exercises. Unchecked ones are left out of the plan.</li><li>Save a backup now and then.</li></ul>
-<h3>Smart nudges</h3><ul><li>When you finish all sets at the same weight two visits in a row, it suggests going up ${S.profile.step} lb.</li></ul>
-<p class="muted" style="margin-top:14px">This app is a tracker, not medical advice. Follow your surgeon's and PT's guidance for your knee.</p>
+function helpSheet(){const P=S.profile;openModal(`<div class="help"><h2>How Club Coach works</h2>
+<h3>Today tab</h3><ul><li>Shows your <b>club plan</b> and your <b>walks</b>. No fixed schedule: when you go, you go.</li><li>Save your club's location in My Setup, and the app shows <b>📍 At the club</b> and puts the club plan first when you're there.</li><li><b>▶ Start Session</b> starts the clock. The bar at the top shows time used vs. your ${P.targetMin}-minute plan and what's next.</li><li>Tap an activity to open it. Tap again to close.</li><li><b>− / +</b> change the weight by ${P.step} lb, or type it in. It stops at the machine's max if you set one.</li><li>Tap a <b>set circle</b> when the set is done.${P.restSec?` A ${P.restSec}-second rest timer pops up. Tap it to skip. Set it to 0 in My Setup to turn it off.`:''}</li><li><b>Dead hang</b>: set the seconds, tap a circle after each hang, and <b>＋ One more hang</b> on days you do extra.</li><li>Cardio (treadmill, elliptical, rowing): <b>Start / Pause / Done</b>, then type in incline, speed, meters and calories from the machine or your Apple Watch. Rowing shows your pace per 500 m.</li><li>Normatec: just tick it off.</li><li><b>Finish</b> saves the session and reminds you which Apple Watch workouts to check.</li></ul>
+<h3>Progress tab</h3><ul><li>Weight${P.knee?' and knee bend':''} charts toward your goals, a cardio log with calories, a 5-week calendar and your history.</li><li>Turn on <b>My pace</b> in My Setup to see how long each part of your visit takes, and a timeline for each session.</li><li>✕ removes an entry.</li></ul>
+<h3>My Setup tab</h3><ul><li>Change goals, exercises, sets, reps, minutes, machine max, what each cardio machine records, and your walks.</li><li>▲ ▼ reorder exercises. Unchecked ones are left out of the plan.</li><li>Save a backup now and then.</li></ul>
+<h3>Smart nudges</h3><ul><li>Finish every set at the same weight two visits in a row and it suggests going up ${P.step} lb. At the machine's max, it suggests more reps instead.</li></ul>
+<p class="muted" style="margin-top:14px">This app is a tracker, not medical advice. Follow your doctor's and physical therapist's guidance.</p>
 <button class="btn" data-act="close" style="margin-top:12px">Got it</button></div>`)}
 
 /* ---------- actions ---------- */
@@ -411,7 +487,8 @@ function render(){
 }
 function advance(fromId){const L=active(),i=L.findIndex(it=>it.id===fromId);
   const order=i<0?L:L.slice(i+1).concat(L.slice(0,i));const n=order.find(it=>!st(it.id).complete);openId=n?n.id:null}
-function startRest(){rest={end:Date.now()+S.profile.restSec*1000}}
+function setDone(id,v,skipped=false){const a=st(id);if(a.run){a.acc+=Date.now()-a.run;a.run=null}a.complete=v;a.skipped=v&&skipped;a.t1=v?Date.now():null;if(v)advance(id)}
+function startRest(){if(S.profile.restSec>0)rest={end:Date.now()+S.profile.restSec*1000}}
 document.addEventListener('click',e=>{
   if(e.target.id==='modal'){closeModal();return}
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -421,53 +498,68 @@ document.addEventListener('click',e=>{
     case'help':helpSheet();break;
     case'close':closeModal();break;
     case'welcome':{const P=S.profile,n=id=>parseFloat($(id).value)||0;
-      P.name=$('#wName').value.trim();P.club=$('#wClub').value.trim();P.goalWeight=n('#wGoal');P.everyDays=Math.max(1,n('#wEvery')||2);P.knee=$('#wKnee').checked;
+      P.name=$('#wName').value.trim();P.club=$('#wClub').value.trim();P.goalWeight=n('#wGoal');P.knee=$('#wKnee').checked;
       const w=n('#wNow');if(w>50){if(!P.startWeight)P.startWeight=w;S.weights=S.weights.filter(x=>x.date!==today());S.weights.push({date:today(),lbs:w})}
       if(P.knee){const fl=n('#wFlex');P.flexGoal=n('#wFlexG')||140;P.surgery=$('#wSurg').value;if(fl>0){if(!P.flexStart)P.flexStart=fl;S.flex=S.flex.filter(x=>x.date!==today());S.flex.push({date:today(),deg:fl})}
         const s=R('stretch');if(s&&s.name==='Stretching')s.name='Knee Bend Stretches'}
       P.setup=true;save();closeModal();render();break}
-    case'mode':dayMode=b.dataset.m;render();break;
     case'start':S.active={start:now,items:{}};active().forEach(it=>st(it.id));openId=null;advance();save();keepAwake(true);scrollTo(0,0);render();break;
     case'open':openId=openId===id?'':id;render();break;
-    case'wup':case'wdn':{const a=st(id);a.w=Math.max(0,(+a.w||0)+(act==='wup'?1:-1)*S.profile.step);save();render();break}
-    case'set':{const it=R(id),a=st(id),i=+b.dataset.i,prev=a.done;a.done=i<a.done?i:i+1;a.complete=a.done>=it.sets;a.skipped=false;
-      if(a.done>prev){if(a.complete){rest=null;beep(1);advance(id)}else startRest()}else rest=null;save();render();break}
-    case'hang':if(hang&&hang.id===id)hang=null;else{rest=null;hang={id,end:now+R(id).secs*1000}}render();break;
+    case'wup':case'wdn':{const it=R(id),a=st(id);let v=Math.max(0,(+a.w||0)+(act==='wup'?1:-1)*S.profile.step);
+      if(it.max&&v>it.max){v=it.max;toast(`This machine tops out at ${it.max} lb`)}a.w=v;save();render();break}
+    case'sup':case'sdn':{const a=st(id);a.secs=Math.max(5,(+a.secs||0)+(act==='sup'?15:-15));save();render();break}
+    case'hmore':{const a=st(id);a.extra=(a.extra||0)+1;if(a.complete){a.complete=false;a.t1=null}openId=id;save();render();break}
+    case'set':{const it=R(id),a=st(id),i=+b.dataset.i,prev=a.done,tot=it.sets+(it.kind==='hang'?a.extra||0:0);a.done=i<a.done?i:i+1;
+      if(a.done>=tot){rest=null;beep(1);setDone(id,true)}else{if(a.complete){a.complete=false;a.t1=null}if(a.done>prev&&it.kind==='strength')startRest();else rest=null}save();render();break}
     case'tstart':{const a=st(id);a.run=now;save();render();break}
     case'tpause':{const a=st(id);if(a.run){a.acc+=now-a.run;a.run=null}save();render();break}
-    case'tdone':{const a=st(id);if(a.run){a.acc+=now-a.run;a.run=null}a.complete=!a.complete;a.skipped=false;if(a.complete)advance(id);save();render();break}
-    case'skip':{const a=st(id);if(a.run){a.acc+=now-a.run;a.run=null}a.complete=!a.complete;a.skipped=a.complete;if(!a.complete)a.done=0;if(a.complete)advance(id);save();render();break}
+    case'tdone':{const a=st(id);setDone(id,!a.complete);save();render();break}
+    case'skip':{const a=st(id);if(a.complete){a.done=0;a.complete=false;a.skipped=false;a.t1=null}else setDone(id,true,true);save();render();break}
     case'restskip':rest=null;tick();break;
     case'finish':feel=0;finishSheet();break;
     case'feel':feel=+b.dataset.v;document.querySelectorAll('.feel button').forEach(x=>x.classList.toggle('on',+x.dataset.v===feel));break;
     case'save':{const A=S.active,end=now,note=($('#fnote')?.value||'').trim();
       const items=active().map(it=>{const a=st(it.id);if(a.run){a.acc+=end-a.run;a.run=null}
         if(it.kind==='strength'&&a.w)it.weight=a.w;
-        return{id:it.id,name:it.name,kind:it.kind,watch:it.watch,sets:it.sets,reps:it.reps,secs:it.secs,mins:it.mins,w:a.w||0,done:a.done||0,actualMin:it.kind==='timed'?Math.round(a.acc/60000):null,complete:!!a.complete,skipped:!!a.skipped}});
+        if(it.kind==='hang'&&a.secs)it.secs=a.secs;
+        return{id:it.id,name:it.name,kind:it.kind,watch:it.watch,sets:it.sets+(it.kind==='hang'?a.extra||0:0),reps:it.reps,secs:a.secs,mins:it.mins,w:a.w||0,done:a.done||0,
+          actualMin:it.kind==='timed'?Math.round(a.acc/60000):null,m:{...a.m},t1:a.t1||null,complete:!!a.complete,skipped:!!a.skipped}});
       S.sessions.push({id:uid(),type:'club',date:dstr(new Date(A.start)),start:A.start,end,items,knee:feel,note});
-      S.active=null;rest=null;hang=null;dayMode=null;save();keepAwake(false);closeModal();scrollTo(0,0);render();toast('Session saved ✓');break}
-    case'cancel':if(confirm('Cancel this session? Nothing will be saved.')){S.active=null;rest=null;hang=null;save();keepAwake(false);render()}break;
+      S.active=null;rest=null;save();keepAwake(false);closeModal();scrollTo(0,0);render();toast('Session saved ✓');break}
+    case'cancel':if(confirm('Cancel this session? Nothing will be saved.')){S.active=null;rest=null;save();keepAwake(false);render()}break;
     case'logwalk':{const w=S.walks.find(x=>x.id===id);S.sessions.push({id:uid(),type:'walk',date:today(),start:now,name:w.name,mins:w.mins,miles:w.miles});save();render();toast(w.name+' logged ✓');break}
     case'addW':{const v=parseFloat($('#wIn').value);if(!(v>50&&v<700))return toast('Enter a weight in lb');S.weights=S.weights.filter(x=>x.date!==today());S.weights.push({date:today(),lbs:v});save();render();toast('Weight saved ✓');break}
     case'addF':{const v=parseInt($('#fIn').value);if(!(v>=0&&v<=170))return toast('Enter degrees (0–170)');S.flex=S.flex.filter(x=>x.date!==today());S.flex.push({date:today(),deg:v});save();render();toast('Knee bend saved ✓');break}
     case'delW':S.weights=S.weights.filter(x=>x.date!==b.dataset.d);save();render();break;
     case'delF':S.flex=S.flex.filter(x=>x.date!==b.dataset.d);save();render();break;
     case'delS':if(confirm('Delete this workout from history?')){S.sessions=S.sessions.filter(x=>x.id!==id);save();render()}break;
+    case'hist':histOpen=histOpen===id?null:id;render();break;
+    case'setloc':if(!navigator.geolocation){toast('This browser cannot use location');break}
+      toast('Finding your location…');
+      navigator.geolocation.getCurrentPosition(p=>{const P=S.profile;P.clubLat=p.coords.latitude;P.clubLng=p.coords.longitude;P.gps=true;here='club';save();render();toast('Club location saved ✓')},
+        ()=>toast('No location. Allow it for Safari in iPhone Settings → Privacy → Location.'),{enableHighAccuracy:true,timeout:20000,maximumAge:0});break;
     case'up':case'dn':{const i=+b.dataset.i,j=act==='up'?i-1:i+1;if(j<0||j>=S.routine.length)break;[S.routine[i],S.routine[j]]=[S.routine[j],S.routine[i]];save();render();break}
     case'delR':{const i=+b.dataset.i;if(confirm('Remove '+S.routine[i].name+'?')){S.routine.splice(i,1);save();render()}break}
-    case'addR':S.routine.push({id:uid(),name:'New exercise',kind:'strength',sets:3,reps:20,secs:45,mins:10,weight:0,icon:'⭐',watch:'Traditional Strength',tip:'',on:true});save();render();break;
+    case'addR':S.routine.push({id:uid(),name:'New exercise',kind:'strength',sets:3,reps:20,secs:45,mins:10,weight:0,max:0,fields:[],icon:'⭐',watch:'Traditional Strength',tip:'',on:true});save();render();break;
     case'addWk':S.walks.push({id:uid(),name:'New walk',miles:1,mins:20,icon:'🚶'});save();render();break;
     case'delWk':S.walks.splice(+b.dataset.i,1);save();render();break;
     case'export':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='club-coach-backup-'+today()+'.json';a.click();break}
-    case'reset':if(confirm('Erase ALL workouts, weights and settings?')&&confirm('Are you sure? This cannot be undone.')){localStorage.removeItem(KEY);S=defaults();render()}break;
+    case'reset':if(confirm('Erase ALL workouts, weights and settings?')&&confirm('Are you sure? This cannot be undone.')){localStorage.removeItem(KEY);S=defaults();here=null;render();welcomeSheet()}break;
   }
 });
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.classList.contains('mi')){const a=st(t.dataset.id);if(t.value==='')delete a.m[t.dataset.k];else a.m[t.dataset.k]=parseFloat(t.value);save();
+    if(t.dataset.k==='meters'){const it=R(t.dataset.id),p=t.closest('.ib')?.querySelector('.last');if(p&&it){const pc=pace500(+a.m.meters,a.acc?a.acc/60000:it.mins);const rest=p.textContent.replace(/^Pace [^·]*· /,'');p.textContent=(pc?'Pace '+pc+' · ':'')+rest}}}
+});
 document.addEventListener('change',e=>{const t=e.target;
-  if(t.classList.contains('wt')){st(t.dataset.id).w=parseFloat(t.value)||0;save();return}
+  if(t.classList.contains('wt')){const it=R(t.dataset.id),a=st(t.dataset.id);let v=parseFloat(t.value)||0;if(it?.max&&v>it.max){v=it.max;toast(`This machine tops out at ${it.max} lb`)}a.w=v;save();render();return}
+  if(t.classList.contains('hs')){st(t.dataset.id).secs=Math.max(5,parseInt(t.value)||45);save();render();return}
+  if(t.classList.contains('mi'))return;
   const val=t.type==='checkbox'?t.checked:t.type==='number'?(parseFloat(t.value)||0):t.value;
   if(t.id==='wKnee'){$('#wKneeF').hidden=!t.checked;return}
-  if(t.dataset.p){S.profile[t.dataset.p]=val;save();if(t.dataset.p==='knee')render();return}
-  if(t.dataset.r!=null){const it=S.routine[+t.dataset.r];it[t.dataset.f]=val;if(t.dataset.f==='kind'){it.sets??=3;it.reps??=20;it.secs??=45;it.mins??=10;render()}save();return}
+  if(t.dataset.p){S.profile[t.dataset.p]=val;save();if(t.dataset.p==='knee'||t.dataset.p==='showTimes')render();if(t.dataset.p==='gps'){here=null;checkLocation()}return}
+  if(t.dataset.fld){const it=S.routine[+t.dataset.r];it.fields=(it.fields||[]).filter(k=>k!==t.dataset.fld);if(t.checked)it.fields=Object.keys(MET).filter(k=>k===t.dataset.fld||it.fields.includes(k));save();return}
+  if(t.dataset.r!=null){const it=S.routine[+t.dataset.r];it[t.dataset.f]=val;if(t.dataset.f==='kind'){it.sets||=3;it.reps||=20;it.secs||=45;it.mins||=10;it.fields??=[];render()}save();return}
   if(t.dataset.wk!=null){S.walks[+t.dataset.wk][t.dataset.f]=val;save();return}
   if(t.id==='importF'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.profile)throw 0;if(confirm('Replace everything on this phone with this backup?')){S=d;save();S=load();render();toast('Backup restored ✓')}}catch(x){alert('That file is not a Club Coach backup.')}};r.readAsText(t.files[0])}
 });
@@ -482,19 +574,17 @@ function tick(){
     for(const it of active()){if(it.kind!=='timed')continue;const a=S.active.items[it.id];if(!a)continue;
       const rem=it.mins*60000-a.acc-(a.run?now-a.run:0);
       const e=$(`[data-clock="t-${it.id}"]`);if(e)e.textContent=mmss(rem);
-      if(a.run&&rem<=0){a.acc=it.mins*60000;a.run=null;a.complete=true;save();beep(3);advance(it.id);render();return}}
-    if(hang){const rem=hang.end-now,e=$('[data-clock="hang"]');if(e)e.textContent=Math.max(0,Math.ceil(rem/1000))+'s';
-      if(rem<=0){const it=R(hang.id),a=st(hang.id);hang=null;a.done=Math.min(it.sets,a.done+1);a.complete=a.done>=it.sets;if(a.complete)advance(it.id);else startRest();save();beep(3);render();return}}
+      if(a.run&&rem<=0){a.acc=it.mins*60000;a.run=null;beep(3);setDone(it.id,true);save();render();return}}
   }
   const r=$('#rest');
   if(rest){const rem=rest.end-now;if(rem<=0){rest=null;beep(2);r.hidden=true}else{r.hidden=false;$('#restT').textContent=mmss(rem)}}else r.hidden=true;
 }
 setInterval(tick,250);
 
-
 if(S.active)keepAwake(true);
 render();
 if(!S.profile.setup)welcomeSheet();
+checkLocation();
 </script>
 </body>
 </html>

@@ -7,10 +7,13 @@ Then, in Safari, tap **Share → Add to Home Screen** so it opens full screen li
 
 ## What it does
 
-- **Club day or walk day.** Works out from your last visit whether today is a club day (every 2 days by default) or a walk day.
-- **A timed plan.** Shows today's routine with a start time for each item, about 2 hours by default: treadmill, leg press, leg extension, leg curl, ab crunch, dead hang, elliptical, stretching, recovery boots and steam room.
+- **No fixed schedule.** Shows your club plan and your walks. Save your club's location once and it shows **📍 At the club** and puts the club plan first when you're there.
+- **A timed plan.** Shows today's routine with a start time for each item, about 2 hours by default: treadmill, leg press, leg extension, leg curl, ab crunch, dead hang, elliptical, rowing machine, stretching and recovery boots.
 - **Session mode.** A clock shows how much of your planned time you've used and what's next. Tap a circle after each set to start a rest timer. Timed items count down and beep when they're done.
-- **Remembers your weights.** Each machine starts at the weight you used last time. After you finish every set at the same weight two visits in a row, it suggests going up.
+- **Cardio details.** Type in incline, speed, level, meters and calories from the machine or your Apple Watch. Rowing shows your pace per 500 m, and Progress keeps a cardio log with calories.
+- **Remembers your weights.** Each machine starts at the weight you used last time. After you finish every set at the same weight two visits in a row, it suggests going up, or more reps once you reach the machine's max.
+- **Dead hang counter.** Set the seconds, tap after each hang, add one more on good days.
+- **My pace (optional).** Turn it on to see how long each part of your visit takes, a timeline for each session, and your averages.
 - **Apple Watch reminders.** Each item shows which Watch workout to start (Indoor Walk, Traditional Strength, Core Training, Elliptical). The finish screen lists which ones to check were saved.
 - **Progress.** A weight chart toward your goal, an optional knee-bend gauge for knee-surgery recovery, a 5-week calendar of club and walk days, and your workout history.
 - **Fully yours.** Change the exercises, sets, reps, minutes, order and walks in **My Setup**.
