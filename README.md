@@ -8,7 +8,7 @@ Then, in Safari, tap **Share → Add to Home Screen** so it opens full screen li
 ## What it does
 
 - **No fixed schedule.** Shows your club plan and your walks. Save your club's location once and it shows **📍 At the club** and puts the club plan first when you're there.
-- **A timed plan.** Shows today's routine with a start time for each item, about 2 hours by default: treadmill, leg press, leg extension, leg curl, ab crunch, dead hang, elliptical, rowing machine, stretching and recovery boots.
+- **A timed plan.** Shows today's routine with a start time for each item, about 2 hours by default: treadmill, leg press, leg extension, leg curl, ab crunch, pulldown, hip abduction, hip adduction, dead hang, elliptical, rowing machine, stretching and recovery boots.
 - **Session mode.** A clock shows how much of your planned time you've used and what's next. Tap a circle after each set to start a rest timer. Timed items count down and beep when they're done.
 - **Cardio details.** Type in incline, speed, level, meters and calories from the machine or your Apple Watch. Rowing shows your pace per 500 m, and Progress keeps a cardio log with calories.
 - **Remembers your weights.** Each machine starts at the weight you used last time. After you finish every set at the same weight two visits in a row, it suggests going up, or more reps once you reach the machine's max.
