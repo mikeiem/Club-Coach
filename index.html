@@ -119,6 +119,7 @@ svg text{font-family:inherit}
 .help h3{margin:16px 0 6px;font-size:16px;color:var(--teal)}
 .help li{margin:4px 0;font-size:15px}.help ul{padding-left:20px;margin:0}
 .tipcard{display:flex;gap:12px;align-items:flex-start}.tipcard .ico{background:rgba(96,165,250,.15)}
+.loc{margin-top:4px;font-size:15px}.loc b{color:var(--tx)}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin:0 0 12px}
 .seg button{flex:1;padding:11px 0;border-radius:10px;font-weight:700;font-size:16px;color:var(--mu)}
 .seg button.on{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#04201c}
@@ -231,7 +232,7 @@ let S=load();
 let saveWarned=false;
 const save=()=>{syncHome();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;setTimeout(()=>toast('⚠ This browser is not saving data'),50)}}};
 save();
-let tab='today',openId=null,rest=null,feel=0,wakeLock=null,here=null,histOpen=null,view=null;
+let tab='today',openId=null,rest=null,feel=0,wakeLock=null,here=null,histOpen=null,view=null,setList='club';
 
 /* ---------- helpers ---------- */
 const isHome=id=>S.home.some(r=>r.id===id);
@@ -289,10 +290,10 @@ function curView(){return view||(S.active||here==='club'?'club':'home')}
 function vToday(){
   const P=S.profile;
   const h=new Date().getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-  const badge=here==='club'?'<span class="badge club">📍 AT THE CLUB</span>':here==='away'?'<span class="badge walk">🏠 AWAY</span>':'';
+  const loc=here==='club'?`📍 Location: <b>${esc(P.club)||'the club'}</b>`:here==='away'?'📍 Location: <b>Home</b>':P.gps&&P.clubLat!=null?'📍 Location: checking…':'';
   let o='';
   if(S.active)o+=vSessionBar();
-  o+=`<section class="hero"><div><div class="muted">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><h1>${greet}${P.name?', '+esc(P.name):''}</h1><div class="muted">${esc(P.club)}</div></div>${badge}</section>`;
+  o+=`<section class="hero"><div><div class="muted">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><h1>${greet}${P.name?', '+esc(P.name):''}</h1>${loc?`<div class="muted loc">${loc}</div>`:''}</div></section>`;
   const v=curView();
   o+=`<div class="seg"><button data-act="view" data-v="home" class="${v==='home'?'on':''}">🏠 Home</button><button data-act="view" data-v="club" class="${v==='club'?'on':''}">🏋️ Club${S.active?' ⏱':''}</button></div>`;
   o+=vStats();
@@ -472,12 +473,13 @@ function vSettings(){
   const cb=(k,l)=>`<label style="display:flex;gap:10px;align-items:center;margin:6px 0 10px"><input type="checkbox" data-p="${k}" ${P[k]?'checked':''}> ${l}</label>`;
   let o=`<div class="card"><h2>👤 About me</h2><div class="g2">${f('name','Name','text')}${f('club','Club','text')}${f('startWeight','Starting weight (lb)')}${f('goalWeight','Goal weight (lb)')}${f('targetMin','Session length (min)')}${f('step','Weight step (lb)')}${f('restSec','Rest timer (sec, 0 = off)')}</div>
 </div>`;
-  o+=`<div class="card"><h2>📍 Club location</h2><p class="muted" style="margin:-4px 0 10px;font-size:14.5px">${P.clubLat!=null?'Saved ✓. When you open the app at the club it shows <b>📍 At the club</b> and your club workout. Anywhere else it opens on Home.':'Stand inside the club and tap the button. After that, the app knows when you are there.'}</p>
+  o+=`<div class="card"><h2>📍 Club location</h2><p class="muted" style="margin:-4px 0 10px;font-size:14.5px">${P.clubLat!=null?'Saved ✓. When you open the app at the club it shows <b>Location: your club</b> and your club workout. Anywhere else it opens on Home.':'Stand inside the club and tap the button. After that, the app knows when you are there.'}</p>
   <button class="btn ghost" data-act="setloc">📍 I'm at the club: save this spot</button>
   ${P.clubLat!=null?cb('gps','Detect when I am at the club'):''}
   <p class="muted" style="font-size:13px;margin:4px 0 0">Checks only while the app is open. Your phone will ask to allow location, and your location never leaves the phone.</p></div>`;
   o+=`<div class="card"><h2>⏱ My pace</h2>${cb('showTimes','Show how long things take')}<p class="muted" style="font-size:13.5px;margin:0">The app always records when you finish each activity. Turn this on to see it: finish times on each activity, a timeline for each visit in History, and averages on Progress.</p></div>`;
-  o+=editor('club','🏋️ My club routine')+editor('home','🏠 My home workout');
+  o+=`<div class="seg"><button data-act="setlist" data-v="club" class="${setList==='club'?'on':''}">🏋️ Club</button><button data-act="setlist" data-v="home" class="${setList==='home'?'on':''}">🏠 Home</button></div>`;
+  o+=setList==='home'?editor('home','🏠 My home workout'):editor('club','🏋️ My club routine');
   return o+vSettingsRest();
 }
 function editor(l,title){const L=l==='home'?S.home:S.routine;
@@ -488,7 +490,7 @@ function editor(l,title){const L=l==='home'?S.home:S.routine;
     <div class="g3"><div><label>Type</label><select data-l="${l}" data-r="${i}" data-f="kind">${[['strength','Sets × reps'],['hang','Hold (count)'],['timed','Timed (min)'],['log','Type in from watch'],['check','Just tick off']].map(([v,l])=>`<option value="${v}" ${it.kind===v?'selected':''}>${l}</option>`).join('')}</select></div>
     ${it.kind==='timed'||it.kind==='check'?num('mins','Minutes'):it.kind==='hang'?num('sets','Hangs')+num('secs','Seconds'):num('sets','Sets')+num('reps','Reps')}</div>
     ${it.kind==='strength'?`<div class="g3" style="margin-top:8px">${it.bw?'':num('max','Machine max (lb)')}<label style="display:flex;gap:8px;align-items:center;grid-column:span 2;font-size:14px"><input type="checkbox" data-l="${l}" data-r="${i}" data-f="bw" ${it.bw?'checked':''} style="width:20px;height:20px"> Body weight only (no lb)</label></div>`:''}
-    ${it.kind==='timed'||it.kind==='log'?`<div style="margin-top:8px"><label style="font-size:12px;color:var(--mu)">Record</label><div class="chips" style="margin-top:4px">${Object.keys(MET).map(k=>`<label class="chip" style="padding:5px 11px"><input type="checkbox" data-l="${l}" data-r="${i}" data-fld="${k}" ${it.fields?.includes(k)?'checked':''} style="width:18px;height:18px"> ${MET[k][0]}</label>`).join('')}</div></div>`:''}
+    ${it.kind==='timed'||it.kind==='log'?`<div style="margin-top:8px"><label style="font-size:12px;color:var(--mu)">Record</label><div class="chips" style="margin-top:4px">${Object.keys(MET).map(k=>`<label class="chip" style="padding:5px 11px"><input type="checkbox" data-l="${l}" data-r="${i}" data-fld="${k}" ${it.fields?.includes(k)?'checked':''} style="width:18px;height:18px"> ${MET[k][0]}${['meters','miles'].includes(k)?' ('+MET[k][1]+')':''}</label>`).join('')}</div></div>`:''}
     <div class="g2" style="margin-top:8px"><div><label style="font-size:12px;color:var(--mu)">Apple Watch workout</label><input type="text" data-l="${l}" data-r="${i}" data-f="watch" value="${esc(it.watch)}" placeholder="(none)"></div><div style="display:flex;align-items:flex-end"><button class="btn red sm" style="width:100%" data-act="delR" data-l="${l}" data-i="${i}">Delete</button></div></div>
     <div style="margin-top:8px"><label style="font-size:12px;color:var(--mu)">Coaching note</label><input type="text" data-l="${l}" data-r="${i}" data-f="tip" value="${esc(it.tip)}"></div></div>`});
   return o+`<button class="btn ghost" data-act="addR" data-l="${l}">＋ Add exercise</button></div>`;
@@ -526,7 +528,7 @@ function welcomeSheet(){const P=S.profile,v=x=>x?esc(x):'';
 function helpSheet(){const P=S.profile;openModal(`<div class="help"><h2>How Club Coach works</h2>
 <h3>Today tab</h3><ul><li><b>🏠 Home / 🏋️ Club</b> at the top switches between your home workout and your club workout. Tap Club any time to show someone your club plan.</li><li>Save your club's location in My Setup and the app opens on <b>Club</b> when you're there, and on <b>Home</b> everywhere else.</li><li><b>Home</b>: your walks first, then your home exercises. Do any of them in any order. It saves as you go, one entry a day in History.</li><li><b>Plank</b>: set the time, tap a circle after each plank, <b>＋ One more plank</b> on days you do two.</li><li><b>Bike ride</b>: type in miles, minutes and calories from your watch, then tap Done.</li><li><b>▶ Start Session</b> starts the clock. The bar at the top shows time used vs. your ${P.targetMin}-minute plan and what's next.</li><li>Tap an activity to open it. Tap again to close.</li><li><b>− / +</b> change the weight by ${P.step} lb, or type it in. It stops at the machine's max if you set one.</li><li>Tap a <b>set circle</b> when the set is done.${P.restSec?` A ${P.restSec}-second rest timer pops up. Tap it to skip. Set it to 0 in My Setup to turn it off.`:''}</li><li><b>Dead hang</b>: set the seconds, tap a circle after each hang, and <b>＋ One more hang</b> on days you do extra.</li><li>Cardio (treadmill, elliptical, rowing): <b>Start / Pause / Done</b>, then type in incline, speed, meters and calories from the machine or your Apple Watch. Rowing shows your pace per 500 m.</li><li>Normatec: just tick it off.</li><li><b>Finish</b> saves the session and reminds you which Apple Watch workouts to check.</li></ul>
 <h3>Progress tab</h3><ul><li>A weight chart toward your goal, a cardio log with calories (club machines and bike rides), a 5-week calendar and your history.</li><li>Turn on <b>My pace</b> in My Setup to see how long each part of your visit takes, and a timeline for each session.</li><li>✕ removes an entry.</li></ul>
-<h3>My Setup tab</h3><ul><li>Change goals, club and home exercises, sets, reps, minutes, machine max, body-weight exercises, what each cardio item records, and your walks.</li><li>▲ ▼ reorder exercises. Unchecked ones are left out of the plan.</li><li>Save a backup now and then.</li></ul>
+<h3>My Setup tab</h3><ul><li><b>Club / Home</b> above the exercise list switches between your club routine and your home workout, so there's less scrolling.</li><li>Change goals, club and home exercises, sets, reps, minutes, machine max, body-weight exercises, what each cardio item records, and your walks.</li><li>▲ ▼ reorder exercises. Unchecked ones are left out of the plan.</li><li>Save a backup now and then.</li></ul>
 <h3>Smart nudges</h3><ul><li>Finish every set at the same weight two visits in a row and it suggests going up ${P.step} lb. At the machine's max, it suggests more reps instead.</li></ul>
 <p class="muted" style="margin-top:14px">This app is a tracker, not medical advice.</p>
 <button class="btn" data-act="close" style="margin-top:12px">Got it</button></div>`)}
@@ -554,6 +556,7 @@ document.addEventListener('click',e=>{
       P.setup=true;save();closeModal();render();break}
     case'start':S.active={start:now,items:{}};active().forEach(it=>st(it.id));openId=null;advance();save();keepAwake(true);scrollTo(0,0);render();break;
     case'open':openId=openId===id?'':id;render();break;
+    case'setlist':setList=b.dataset.v;render();break;
     case'view':view=b.dataset.v;openId=view==='club'&&S.active?null:openId;render();break;
     case'wup':case'wdn':{const it=R(id),a=st(id);let v=Math.max(0,(+a.w||0)+(act==='wup'?1:-1)*S.profile.step);
       if(it.max&&v>it.max){v=it.max;toast(`This machine tops out at ${it.max} lb`)}a.w=v;save();render();break}
