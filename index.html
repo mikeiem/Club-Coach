@@ -301,6 +301,18 @@ function curView(){return view||(S.active||here==='club'?'club':'home')}
 function backupDays(){const b=S.profile.lastBackup;return b?daysBetween(b,today()):null}
 function backupNag(){if(!S.sessions.length)return'';const d=backupDays();if(d!==null&&d<14)return'';
   return`<div class="bk"><span>💾 ${d===null?'No backup yet':'Last backup '+d+' days ago'}</span><button data-act="export">Back up now</button></div>`}
+// Save a backup. On iPhone this opens the share sheet so you choose "Save to Files" and the folder.
+// Only counts as backed up once the share sheet reports it was saved.
+function backup(){
+  const name='club-coach-backup-'+today()+'.json',json=JSON.stringify(S,null,1);
+  const done=msg=>{S.profile.lastBackup=today();save();render();toast(msg)};
+  const download=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;a.click();
+    done('Backup saved to your Downloads folder ✓')};
+  let f=null;
+  if(navigator.share&&navigator.canShare)for(const type of['application/json','text/plain']){const x=new File([json],name,{type});if(navigator.canShare({files:[x]})){f=x;break}}
+  if(!f)return download();
+  navigator.share({files:[f]}).then(()=>done('Backup saved ✓')).catch(e=>{if(e&&e.name==='AbortError')toast('Backup not saved');else download()});
+}
 function vToday(){
   const P=S.profile;
   const loc=here==='club'?`<b>${esc(P.club)||'the club'}</b>`:here==='away'?'<b>Home</b>':P.clubLat==null||!P.gps?'<button class="lnk" data-act="tab" data-tab="settings">set up</button>':locErr?'unknown':'checking…';
@@ -512,7 +524,7 @@ function editor(l,title){const L=l==='home'?S.home:S.routine;
 }
 function vSettingsRest(){let o='';
   o+=`<div class="card"><h2>🚶 My walks</h2>${S.walks.map((w,i)=>`<div class="rt"><div class="top"><input type="text" data-wk="${i}" data-f="name" value="${esc(w.name)}"><button class="mini" data-act="delWk" data-i="${i}">✕</button></div><div class="g2"><div><label style="font-size:12px;color:var(--mu)">Miles</label><input type="number" inputmode="decimal" data-wk="${i}" data-f="miles" value="${w.miles}"></div><div><label style="font-size:12px;color:var(--mu)">Minutes</label><input type="number" inputmode="numeric" data-wk="${i}" data-f="mins" value="${w.mins}"></div></div></div>`).join('')}<button class="btn ghost" data-act="addWk">＋ Add walk</button></div>`;
-  o+=`<div class="card"><h2>💾 Backup</h2><p class="muted" style="margin:-4px 0 12px">Your data lives only on this phone. Save a backup now and then to iCloud Drive in the Files app. Today reminds you after 2 weeks.${S.profile.lastBackup?` Last backup: <b>${fmtD(S.profile.lastBackup)}</b>.`:''}</p><div class="row2"><button class="btn ghost" data-act="export">⬇ Save backup</button><label class="btn ghost" style="cursor:pointer">⬆ Restore<input type="file" id="importF" accept="application/json,.json" hidden></label></div>
+  o+=`<div class="card"><h2>💾 Backup</h2><p class="muted" style="margin:-4px 0 12px">Your data lives only on this phone. Tap Save backup, then <b>Save to Files</b> and pick iCloud Drive. Today reminds you after 2 weeks.${S.profile.lastBackup?` Last backup: <b>${fmtD(S.profile.lastBackup)}</b>.`:''}</p><div class="row2"><button class="btn ghost" data-act="export">⬇ Save backup</button><label class="btn ghost" style="cursor:pointer">⬆ Restore<input type="file" id="importF" accept="application/json,.json" hidden></label></div>
   <button class="link" data-act="reset" style="color:var(--red)">Erase everything and start over</button></div>
   <div class="card"><h2>📱 Put it on your Home Screen</h2><p class="muted" style="margin:0">In Safari, tap the <b>Share</b> button, then <b>Add to Home Screen</b>. It opens full screen like a real app.</p></div>`;
   return o;
@@ -612,7 +624,7 @@ document.addEventListener('click',e=>{
     case'addR':(b.dataset.l==='home'?S.home:S.routine).push({id:(b.dataset.l==='home'?'h_':'')+uid(),name:'New exercise',kind:'strength',sets:3,reps:20,secs:45,mins:10,weight:0,max:0,fields:[],icon:'⭐',watch:'Traditional Strength',tip:'',on:true});save();render();break;
     case'addWk':S.walks.push({id:uid(),name:'New walk',miles:1,mins:20,icon:'🚶'});save();render();break;
     case'delWk':S.walks.splice(+b.dataset.i,1);save();render();break;
-    case'export':{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='club-coach-backup-'+today()+'.json';a.click();S.profile.lastBackup=today();save();setTimeout(render,300);break}
+    case'export':backup();break;
     case'reset':if(confirm('Erase ALL workouts, weights and settings?')&&confirm('Are you sure? This cannot be undone.')){localStorage.removeItem(KEY);S=defaults();here=null;render();welcomeSheet()}break;
   }
 });
